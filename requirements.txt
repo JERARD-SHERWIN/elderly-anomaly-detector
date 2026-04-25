@@ -1,0 +1,7 @@
+pandas
+scikit-learn
+joblib
+Django>=4.2,<5.0
+python-decouple
+requests
+msal

@@ -1,0 +1,116 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elderly Routine Monitor</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    {% if powerbi_enabled %}<script src="https://cdn.jsdelivr.net/npm/powerbi-client@latest/dist/powerbi.min.js"></script>{% endif %}
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <div class="header-icon">🏥</div>
+            <h1>Elderly Routine Monitor</h1>
+            <p>AI-powered anomaly detection for daily routines.</p>
+        </header>
+
+        <main>
+            <div class="card form-section">
+                <h2>Today's Routine Log</h2>
+                <form id="routine-form">
+                    {% csrf_token %}
+                    <div class="form-grid">
+                        <div class="input-group">
+                            <label for="wakeup">Wake up time</label>
+                            <input type="number" id="wakeup" step="0.1" value="7.0" min="0" max="24" required>
+                            <span class="hint">e.g., 6.5 for 6:30 AM</span>
+                        </div>
+                        <div class="input-group">
+                            <label for="steps">Steps / Activity level</label>
+                            <input type="number" id="steps" step="10" value="1200" min="0" required>
+                            <span class="hint">Total daily steps</span>
+                        </div>
+                        <div class="input-group">
+                            <label for="meals">Number of meals</label>
+                            <input type="number" id="meals" step="1" value="3" min="0" max="10" required>
+                            <span class="hint">Meals eaten today</span>
+                        </div>
+                        <div class="input-group">
+                            <label for="sleep">Sleep time</label>
+                            <input type="number" id="sleep" step="0.1" value="21.5" min="0" max="24" required>
+                            <span class="hint">e.g., 21.5 for 9:30 PM</span>
+                        </div>
+                    </div>
+                    <button type="submit" id="analyze-btn">Analyze Routine Status</button>
+                </form>
+            </div>
+
+            <div class="card results-section hidden" id="results-container">
+                <h2>Analysis Result</h2>
+                <div id="status-badge" class="badge"></div>
+                <div id="reasons-list" class="reasons"></div>
+                
+                <div class="chart-container">
+                    <canvas id="routineChart"></canvas>
+                </div>
+            </div>
+
+            {% if powerbi_enabled %}
+            <div class="card powerbi-section">
+                <h2>Power BI Dashboard</h2>
+                <div id="reportContainer" style="height: 600px;"></div>
+                <p class="powerbi-note">Dashboard displays historical data and trends</p>
+            </div>
+            {% endif %}
+
+            <script src="{% static 'script.js' %}"></script>
+            {% if powerbi_enabled %}
+            <script>
+                const powerbiConfig = {{ powerbi_config|safe }};
+                document.addEventListener('DOMContentLoaded', function() {
+                    initializePowerBIEmbed();
+                });
+
+                function initializePowerBIEmbed() {
+                    fetch('/api/powerbi-token/')
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.access_token) {
+                                embedPowerBIReport(data);
+                            } else {
+                                console.error('Failed to get embed token:', data.error);
+                            }
+                        })
+                        .catch(error => console.error('Error fetching token:', error));
+                }
+
+                function embedPowerBIReport(tokenData) {
+                    const embedContainer = document.getElementById('reportContainer');
+                    const config = {
+                        type: 'report',
+                        id: tokenData.report_id,
+                        embedUrl: 'https://app.powerbi.com/reportEmbed',
+                        accessToken: tokenData.access_token,
+                        tokenExpiration: new Date(tokenData.expires_in),
+                        permissions: window.powerbi.models.Permissions.View,
+                        viewMode: window.powerbi.models.ViewMode.View,
+                        settings: { filterPaneEnabled: true, navContentPaneEnabled: true }
+                    };
+                    try {
+                        window.powerbi.embed(embedContainer, config);
+                        console.log('Power BI report embedded successfully');
+                    } catch (error) {
+                        console.error('Error embedding Power BI report:', error);
+                    }
+                }
+            </script>
+            {% endif %}
+        </main>
+    </div>
+    <script src="/static/script.js"></script>
+</body>
+</html>

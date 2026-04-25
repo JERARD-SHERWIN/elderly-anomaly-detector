@@ -1,0 +1,23 @@
+# .dockerignore
+
+__pycache__
+*.pyc
+*.pyo
+*.egg-info
+.git
+.gitignore
+.env
+.env.local
+.vscode
+.idea
+node_modules
+npm-debug.log
+.pytest_cache
+.coverage
+htmlcov
+dist
+build
+*.bak
+.DS_Store
+venv
+.Python
